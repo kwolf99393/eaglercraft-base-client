@@ -16,7 +16,8 @@ public class AutoSprint extends Module {
     public void onUpdate() {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.player != null && mc.player.movementInput != null) {
-            if (mc.player.movementInput.moveForward > 0 && !mc.player.isSneaking() && !mc.player.isCollidedHorizontally) {
+            // In this 1.12 mapping, forward movement is field_192832_b
+            if (mc.player.movementInput.field_192832_b > 0 && !mc.player.isSneaking() && !mc.player.isCollidedHorizontally) {
                 KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), true);
                 mc.player.setSprinting(true);
             }
@@ -26,6 +27,5 @@ public class AutoSprint extends Module {
     @Override
     public void onDisable() {
         super.onDisable();
-        // leave sprint state alone on disable
     }
 }
