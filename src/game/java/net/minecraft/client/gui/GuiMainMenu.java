@@ -129,6 +129,7 @@ public class GuiMainMenu extends GuiScreen {
 	 * Called from the main game loop to update the screen.
 	 */
 	public void updateScreen() {
+		this.panoramaTimer += 1;
 	}
 
 	/**
@@ -137,14 +138,6 @@ public class GuiMainMenu extends GuiScreen {
 	 */
 	public boolean doesGuiPauseGame() {
 		return false;
-	}
-
-	/**
-	 * Fired when a key is typed (except F11 which toggles full screen). This is the
-	 * equivalent of KeyListener.keyTyped(KeyEvent e). Args : character (character
-	 * on the key), keyCode (lwjgl Keyboard key code)
-	 */
-	protected void keyTyped(char typedChar, int keyCode) throws IOException {
 	}
 
 	/**
@@ -194,11 +187,10 @@ public class GuiMainMenu extends GuiScreen {
 	 * bought the game.
 	 */
 	private void addSingleplayerMultiplayerButtons(int p_73969_1_, int p_73969_2_) {
-		this.buttonList.add(new GuiButton(1, this.width / 2 - 100, p_73969_1_, I18n.format("menu.singleplayer")));
-		this.buttonList.add(
-				new GuiButton(2, this.width / 2 - 100, p_73969_1_ + p_73969_2_ * 1, I18n.format("menu.multiplayer")));
-		this.buttonList
-				.add(new GuiButton(14, this.width / 2 - 100, p_73969_1_ + p_73969_2_ * 2, I18n.format("menu.credits")));
+		int cx = this.width / 2 - 100;
+		this.buttonList.add(new GuiButton(1, cx, p_73969_1_, I18n.format("menu.singleplayer")));
+		this.buttonList.add(new GuiButton(2, cx, p_73969_1_ + p_73969_2_ * 1, I18n.format("menu.multiplayer")));
+		this.buttonList.add(new GuiButton(14, cx, p_73969_1_ + p_73969_2_ * 2, I18n.format("menu.credits")));
 	}
 
 	/**
@@ -217,8 +209,8 @@ public class GuiMainMenu extends GuiScreen {
 	}
 
 	/**
-	 * Called by the controls from the buttonList when activated. (Mouse pressed for
-	 * buttons)
+	 * Called by the controls from the buttonList when activated. (Mouse pressed
+	 * for buttons)
 	 */
 	protected void actionPerformed(GuiButton button) throws IOException {
 		if (button.id == 0) {
@@ -230,7 +222,7 @@ public class GuiMainMenu extends GuiScreen {
 		}
 
 		if (button.id == 1) {
-			this.mc.displayGuiScreen(new GuiScreenIntegratedServerStartup(this));
+			this.mc.displayGuiScreen(new GuiWorldSelection(this));
 		}
 
 		if (button.id == 2) {
@@ -239,6 +231,10 @@ public class GuiMainMenu extends GuiScreen {
 
 		if (button.id == 4) {
 			this.mc.displayGuiScreen(new GuiScreenEditProfile(this));
+		}
+
+		if (button.id == 14) {
+			this.mc.displayGuiScreen(new GuiCredits(this));
 		}
 
 		if (button.id == 11) {
@@ -251,24 +247,15 @@ public class GuiMainMenu extends GuiScreen {
 
 			if (worldinfo != null) {
 				this.mc.displayGuiScreen(new GuiYesNo(this, I18n.format("selectWorld.deleteQuestion"),
-						"'" + worldinfo.getWorldName() + "' " + I18n.format("selectWorld.deleteWarning"),
-						I18n.format("selectWorld.deleteButton"), I18n.format("gui.cancel"), 12));
+						"'" + worldinfo.getWorldName() + "' " + I18n.format("selectWorld.deleteWarning"), 12));
 			}
-		}
-
-		if (button.id == 14) {
-			this.mc.displayGuiScreen(new GuiCredits(this, "/assets/eagler/credits.txt"));
 		}
 	}
 
 	public void confirmClicked(boolean result, int id) {
 		if (result && id == 12) {
 			ISaveFormat isaveformat = this.mc.getSaveLoader();
-			isaveformat.flushCache();
 			isaveformat.deleteWorldDirectory("Demo_World");
-			this.mc.displayGuiScreen(new GuiScreenIntegratedServerBusy(this, "singleplayer.busy.deleting",
-					"singleplayer.failed.deleting", SingleplayerServerController::isReady));
-		} else if (id == 12) {
 			this.mc.displayGuiScreen(this);
 		}
 	}
@@ -355,14 +342,17 @@ public class GuiMainMenu extends GuiScreen {
 		GlStateManager.depthMask(true);
 		GlStateManager.enableCull();
 		GlStateManager.enableDepth();
+		GlStateManager.enableAlpha();
 	}
 
 	/**
 	 * Rotate and blurs the skybox view in the main menu
 	 */
 	private void rotateAndBlurSkybox() {
-		EaglercraftGPU.glTexParameteri(3553, 10241, 9729);
-		EaglercraftGPU.glTexParameteri(3553, 10240, 9729);
+		this.mc.getTextureManager().bindTexture(this.backgroundTexture);
+		GlStateManager.glTexParameteri(RealOpenGLEnums.GL_TEXTURE_2D, RealOpenGLEnums.GL_TEXTURE_MIN_FILTER, RealOpenGLEnums.GL_LINEAR);
+		GlStateManager.glTexParameteri(RealOpenGLEnums.GL_TEXTURE_2D, RealOpenGLEnums.GL_TEXTURE_MAG_FILTER, RealOpenGLEnums.GL_LINEAR);
+		GlStateManager.glCopyTexSubImage2D(RealOpenGLEnums.GL_TEXTURE_2D, 0, 0, 0, 0, 0, 256, 256);
 		GlStateManager.enableBlend();
 		GlStateManager.tryBlendFuncSeparate(RealOpenGLEnums.GL_SRC_ALPHA, RealOpenGLEnums.GL_ONE_MINUS_SRC_ALPHA,
 				RealOpenGLEnums.GL_ONE, RealOpenGLEnums.GL_ZERO);
@@ -397,53 +387,38 @@ public class GuiMainMenu extends GuiScreen {
 	 * Renders the skybox in the main menu
 	 */
 	private void renderSkybox(int mouseX, int mouseY, float partialTicks) {
-		viewportTexture.bindFramebuffer();
+		this.mc.getFramebuffer().unbindFramebuffer();
 		GlStateManager.viewport(0, 0, 256, 256);
-		GlStateManager.clearColor(0.0f, 0.0f, 0.0f, 1.0f);
-		GlStateManager.clear(RealOpenGLEnums.GL_COLOR_BUFFER_BIT);
 		this.drawPanorama(mouseX, mouseY, partialTicks);
-		viewportTexture2.bindFramebuffer();
-		GlStateManager.clearColor(0.0f, 0.0f, 0.0f, 1.0f);
-		GlStateManager.clear(RealOpenGLEnums.GL_COLOR_BUFFER_BIT);
-		this.mc.getTextureManager().bindTexture(backgroundTexture);
 		this.rotateAndBlurSkybox();
-		viewportTexture.bindFramebuffer();
-		this.mc.getTextureManager().bindTexture(backgroundTexture2);
 		this.rotateAndBlurSkybox();
-		viewportTexture2.bindFramebuffer();
-		this.mc.getTextureManager().bindTexture(backgroundTexture);
 		this.rotateAndBlurSkybox();
-		viewportTexture.bindFramebuffer();
-		this.mc.getTextureManager().bindTexture(backgroundTexture2);
 		this.rotateAndBlurSkybox();
-		viewportTexture2.bindFramebuffer();
-		this.mc.getTextureManager().bindTexture(backgroundTexture);
 		this.rotateAndBlurSkybox();
-		viewportTexture.bindFramebuffer();
-		this.mc.getTextureManager().bindTexture(backgroundTexture2);
 		this.rotateAndBlurSkybox();
-
-		PlatformOpenGL._wglBindFramebuffer(0x8D40, null);
-		this.mc.getTextureManager().bindTexture(backgroundTexture);
-		
+		this.rotateAndBlurSkybox();
+		this.mc.getFramebuffer().bindFramebuffer(true);
 		GlStateManager.viewport(0, 0, this.mc.displayWidth, this.mc.displayHeight);
 		float f = 120.0F / (float) (this.width > this.height ? this.width : this.height);
 		float f1 = (float) this.height * f / 256.0F;
 		float f2 = (float) this.width * f / 256.0F;
-		int i = this.width;
-		int j = this.height;
+		int i = (this.width - (int) f1) / 2;
+		int j = (this.height - (int) f2) / 2;
+		GlStateManager.disableDepth();
+		this.mc.getTextureManager().bindTexture(this.backgroundTexture);
 		Tessellator tessellator = Tessellator.getInstance();
 		WorldRenderer bufferbuilder = tessellator.getBuffer();
 		bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
-		bufferbuilder.pos(0.0D, (double) j, (double) this.zLevel).tex((double) (0.5F - f1), (double) (0.5F + f2))
+		bufferbuilder.pos(0.0D, (double) this.height, (double) this.zLevel).tex((double) (0.5F - f1), (double) (0.5F + f2))
 				.color(1.0F, 1.0F, 1.0F, 1.0F).endVertex();
-		bufferbuilder.pos((double) i, (double) j, (double) this.zLevel).tex((double) (0.5F - f1), (double) (0.5F - f2))
-				.color(1.0F, 1.0F, 1.0F, 1.0F).endVertex();
-		bufferbuilder.pos((double) i, 0.0D, (double) this.zLevel).tex((double) (0.5F + f1), (double) (0.5F - f2))
+		bufferbuilder.pos((double) this.width, (double) this.height, (double) this.zLevel)
+				.tex((double) (0.5F - f1), (double) (0.5F - f2)).color(1.0F, 1.0F, 1.0F, 1.0F).endVertex();
+		bufferbuilder.pos((double) this.width, 0.0D, (double) this.zLevel).tex((double) (0.5F + f1), (double) (0.5F - f2))
 				.color(1.0F, 1.0F, 1.0F, 1.0F).endVertex();
 		bufferbuilder.pos(0.0D, 0.0D, (double) this.zLevel).tex((double) (0.5F + f1), (double) (0.5F + f2))
 				.color(1.0F, 1.0F, 1.0F, 1.0F).endVertex();
 		tessellator.draw();
+		GlStateManager.enableDepth();
 	}
 
 	/**
@@ -459,33 +434,35 @@ public class GuiMainMenu extends GuiScreen {
 		int k = 30;
 		this.drawGradientRect(0, 0, this.width, this.height, -2130706433, 16777215);
 		this.drawGradientRect(0, 0, this.width, this.height, 0, Integer.MIN_VALUE);
-		this.mc.getTextureManager().bindTexture(MINECRAFT_TITLE_TEXTURES);
+		// ===== Custom cool title =====
 		GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
 
-		if ((double) this.updateCounter < 1.0E-4D) {
-			this.drawTexturedModalRect(j + 0, 30, 0, 0, 99, 44);
-			this.drawTexturedModalRect(j + 99, 30, 129, 0, 27, 44);
-			this.drawTexturedModalRect(j + 99 + 26, 30, 126, 0, 3, 44);
-			this.drawTexturedModalRect(j + 99 + 26 + 3, 30, 99, 0, 26, 44);
-			this.drawTexturedModalRect(j + 155, 30, 0, 45, 155, 44);
-		} else {
-			this.drawTexturedModalRect(j + 0, 30, 0, 0, 155, 44);
-			this.drawTexturedModalRect(j + 155, 30, 0, 45, 155, 44);
-		}
+		int bannerW = 300;
+		int bannerX = this.width / 2 - bannerW / 2;
+		int bannerY = 16;
+		this.drawGradientRect(bannerX, bannerY, bannerX + bannerW, bannerY + 72, 0xE00A0A0A, 0xC0141414);
+		drawRect(bannerX, bannerY, bannerX + bannerW, bannerY + 2, 0xFFFFAA00);
+		drawRect(bannerX, bannerY + 70, bannerX + bannerW, bannerY + 72, 0xFFFFAA00);
+		drawRect(bannerX, bannerY, bannerX + 2, bannerY + 72, 0xFFFFAA00);
+		drawRect(bannerX + bannerW - 2, bannerY, bannerX + bannerW, bannerY + 72, 0xFFFFAA00);
 
-		this.mc.getTextureManager().bindTexture(field_194400_H);
+		String title = "EAGLERCRAFT";
+		int tw = this.fontRendererObj.getStringWidth(title);
+		this.fontRendererObj.drawString(title, this.width / 2 - tw / 2 + 1, bannerY + 18, 0xFF000000);
+		this.fontRendererObj.drawString(title, this.width / 2 - tw / 2, bannerY + 17, 0xFFFFAA00);
 
-		drawModalRectWithCustomSizedTexture(j + 88, 67, 0.0F, 0.0F, 98, 14, 128.0F, 16.0F);
+		String sub = "CUSTOM 1.12 CLIENT";
+		int sw = this.fontRendererObj.getStringWidth(sub);
+		this.fontRendererObj.drawString(sub, this.width / 2 - sw / 2, bannerY + 34, 0xFFBBBBBB);
 
 		GlStateManager.pushMatrix();
-		GlStateManager.translate((float) (this.width / 2 + 90), 70.0F, 0.0F);
-		GlStateManager.rotate(-20.0F, 0.0F, 0.0F, 1.0F);
-		float f = 1.8F - MathHelper.abs(
-				MathHelper.sin((float) (Minecraft.getSystemTime() % 1000L) / 1000.0F * ((float) Math.PI * 2F)) * 0.1F);
-		f = f * 100.0F / (float) (this.fontRendererObj.getStringWidth(this.splashText) + 32);
-		GlStateManager.scale(f, f, f);
-		this.drawCenteredString(this.fontRendererObj, this.splashText, 0, -8, -256);
+		GlStateManager.translate((float) (this.width / 2), (float) (bannerY + 54), 0.0F);
+		float pulse = 1.0F + 0.05F * MathHelper.sin((float) (Minecraft.getSystemTime() % 2000L) / 2000.0F * ((float) Math.PI * 2F));
+		GlStateManager.scale(pulse, pulse, 1.0F);
+		this.drawCenteredString(this.fontRendererObj, this.splashText, 0, 0, 0xFFFFCC44);
 		GlStateManager.popMatrix();
+		// ===== end custom title =====
+
 		String s = "Minecraft 1.12.2";
 
 		if (this.mc.isDemo()) {
