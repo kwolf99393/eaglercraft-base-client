@@ -1,10 +1,13 @@
 package com.isacofff.clientbase;
 
 public enum Category {
-    Client,
+    Home,
     Combat,
-    Player,
     Movement,
+    Player,
     Render,
+    HUD,
+    World,
+    Misc,
+    Client
 }
-
