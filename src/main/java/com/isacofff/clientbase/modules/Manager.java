@@ -2,6 +2,7 @@ package com.isacofff.clientbase.modules;
 
 import com.isacofff.clientbase.modules.features.*;
 import com.isacofff.clientbase.Category;
+import net.minecraft.client.gui.FontRenderer;
 
 import java.util.ArrayList;
 
@@ -10,11 +11,7 @@ public class Manager {
     public final ArrayList<Module> modules = new ArrayList<>();
 
     public void init() {
-        // Client / GUI
         modules.add(new ClickGui());
-
-        // Combat
-        // (add more later)
 
         // Movement
         modules.add(new AutoSprint());
@@ -25,13 +22,13 @@ public class Manager {
         modules.add(new LowFire());
 
         // HUD
-        modules.add(new Coordinates());
         modules.add(new FPSDisplay());
+        modules.add(new Coordinates());
+        modules.add(new CPSDisplay());
         modules.add(new PingDisplay());
         modules.add(new ArmorHUD());
         modules.add(new PotionStatus());
 
-        // Example
         modules.add(new ExampleModule());
     }
 
@@ -40,6 +37,17 @@ public class Manager {
             if (m.isEnabled()) {
                 m.onUpdate();
             }
+        }
+    }
+
+    /** Called every frame from GuiIngame to draw HUD modules */
+    public void renderHud(FontRenderer fr) {
+        for (Module m : modules) {
+            if (!m.isEnabled()) continue;
+            if (m instanceof FPSDisplay) ((FPSDisplay) m).render(fr);
+            else if (m instanceof Coordinates) ((Coordinates) m).render(fr);
+            else if (m instanceof CPSDisplay) ((CPSDisplay) m).render(fr);
+            else if (m instanceof PingDisplay) ((PingDisplay) m).render(fr);
         }
     }
 
