@@ -13,100 +13,148 @@ import net.lax1dude.eaglercraft.Mouse;
 import java.io.IOException;
 import java.util.ArrayList;
 
+/**
+ * Modern sidebar ClickGUI inspired by Lunar / Eaglercraft Ranked style.
+ * Left side = categories, right side = modules as big ON/OFF toggles.
+ */
 public class ClickGuiScreen extends GuiScreen {
 
-    //I won't go into too much detail here but if you need help contact me on discord, reach out to me.
-    //Discord : isacofff
+    private static final int BG = 0xE01A1A1A;
+    private static final int SIDEBAR_BG = 0xE0121212;
+    private static final int ACCENT = 0xFFFFAA00;          // orange/yellow like the screenshots
+    private static final int ACCENT_DARK = 0xFFCC8800;
+    private static final int MODULE_ON = 0xFFFFAA00;
+    private static final int MODULE_OFF = 0xFF333333;
+    private static final int TEXT = 0xFFFFFFFF;
+    private static final int TEXT_DIM = 0xFFAAAAAA;
 
-    private static final int PANEL_BG = 0x6688AADD;
-    private static final int PANEL_OUTLINE = 0x66AAD4FF;
-    private static final int MODULE_ENABLED = 0x66AAD4FF;
-    private static final int MODULE_DISABLED = 0x6688AADD;
-    private static final int TEXT_COLOR = -1;
-    private static final int ACCENT_COLOR = 0x66CCE6FF;
-    private static final int PANEL_MOVE_SPEED = 15;
-    private static final int SLIDER_BG = 0x6699CCFF;
-    private static final int SLIDER_FILL = 0x667799BB;
-    private static final int SLIDER_KNOB = -1;
-
-    private final ArrayList<Panel> panels = new ArrayList<>();
+    private Category selected = Category.Home;
+    private int sidebarWidth = 140;
+    private int panelX, panelY, panelW, panelH;
 
     public ClickGuiScreen() {
-        int x = 1;
-        int y = 1;
-
-        for (Category cat : Category.values()) {
-            //Cat :3
-            panels.add(new Panel(cat, x, y));
-            x += 91;
-        }
     }
 
-
-
     @Override
-    protected void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
-        for (Panel panel : panels) {
-            panel.mouseDragged(mouseX, mouseY, clickedMouseButton);
-        }
-        super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
-    }
-
-
-    @Override
-    public void updateScreen() {
-
-        int movex = 0;
-        int movey = 0;
-
-        if (Keyboard.isKeyDown(KeyboardConstants.KEY_UP))
-            movey = - PANEL_MOVE_SPEED;
-        if (Keyboard.isKeyDown(KeyboardConstants.KEY_DOWN))
-            movey =  PANEL_MOVE_SPEED;
-        if (Keyboard.isKeyDown(KeyboardConstants.KEY_LEFT))
-            movex = - PANEL_MOVE_SPEED;
-        if (Keyboard.isKeyDown(KeyboardConstants.KEY_RIGHT))
-            movex =  PANEL_MOVE_SPEED;
-
-        if (movex != 0 || movey != 0) {
-            for (Panel panel : panels) {
-                panel.x += movex;
-                panel.y += movey;
-            }
-        }
+    public void initGui() {
+        super.initGui();
+        // Center a large panel
+        panelW = Math.min(720, this.width - 40);
+        panelH = Math.min(480, this.height - 40);
+        panelX = (this.width - panelW) / 2;
+        panelY = (this.height - panelH) / 2;
     }
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        // Dark overlay
+        drawRect(0, 0, this.width, this.height, 0x99000000);
 
-        this.drawDefaultBackground();
+        // Main panel background
+        drawRect(panelX, panelY, panelX + panelW, panelY + panelH, BG);
+        drawOutline(panelX, panelY, panelX + panelW, panelY + panelH, ACCENT);
 
-        for (Panel panel : panels) {
-            panel.draw(mouseX, mouseY);
+        // Left sidebar
+        drawRect(panelX, panelY, panelX + sidebarWidth, panelY + panelH, SIDEBAR_BG);
+
+        // Title
+        fontRendererObj.drawString("Ranked", panelX + 12, panelY + 12, ACCENT);
+
+        // Categories
+        int catY = panelY + 36;
+        for (Category cat : Category.values()) {
+            boolean sel = cat == selected;
+            if (sel) {
+                drawRect(panelX, catY - 2, panelX + sidebarWidth, catY + 16, 0x33FFAA00);
+                drawRect(panelX, catY - 2, panelX + 3, catY + 16, ACCENT);
+            }
+            fontRendererObj.drawString(cat.name(), panelX + 14, catY, sel ? ACCENT : TEXT_DIM);
+            catY += 20;
         }
 
-        super.drawScreen(mouseX, mouseY, partialTicks);
+        // Right content area - modules
+        int contentX = panelX + sidebarWidth + 16;
+        int contentY = panelY + 20;
+        int contentW = panelW - sidebarWidth - 32;
 
-        String descriptionn = null;
+        fontRendererObj.drawString(selected.name().toUpperCase(), contentX, contentY, ACCENT);
+        contentY += 18;
 
-        for (int panelSize = panels.size() - 1; panelSize >= 0; panelSize--) {
-            String description = panels.get(panelSize).getHoveredDescription(mouseX, mouseY);
-            if (description != null) {
-                descriptionn = description;
-                break;
+        ArrayList<Module> mods = Client.INSTANCE.manager.getModulesByCategory(selected);
+        if (mods.isEmpty()) {
+            fontRendererObj.drawString("No modules in this category yet.", contentX, contentY + 10, TEXT_DIM);
+        } else {
+            int col = 0;
+            int row = 0;
+            int btnW = 160;
+            int btnH = 22;
+            int gap = 8;
+
+            for (Module m : mods) {
+                int bx = contentX + col * (btnW + gap);
+                int by = contentY + row * (btnH + gap);
+
+                // Toggle button
+                int color = m.isEnabled() ? MODULE_ON : MODULE_OFF;
+                drawRect(bx, by, bx + btnW, by + btnH, color);
+                drawOutline(bx, by, bx + btnW, by + btnH, m.isEnabled() ? ACCENT_DARK : 0xFF555555);
+
+                String label = m.getName() + (m.isEnabled() ? "  ON" : "  OFF");
+                int tw = fontRendererObj.getStringWidth(label);
+                fontRendererObj.drawString(label, bx + (btnW - tw) / 2, by + 7, TEXT);
+
+                col++;
+                if (col > 2) {
+                    col = 0;
+                    row++;
+                }
             }
         }
 
-        if (descriptionn != null) {
-            drawDescription(descriptionn, mouseX, mouseY);
-        }
+        // Footer tip
+        fontRendererObj.drawString("Right Shift to open/close  |  Click modules to toggle", panelX + 12, panelY + panelH - 16, TEXT_DIM);
+
+        super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+        // Category clicks
+        int catY = panelY + 36;
+        for (Category cat : Category.values()) {
+            if (mouseX >= panelX && mouseX <= panelX + sidebarWidth && mouseY >= catY - 2 && mouseY <= catY + 16) {
+                selected = cat;
+                return;
+            }
+            catY += 20;
+        }
 
-        for (Panel panel : panels) {
-            panel.mouseClicked(mouseX, mouseY, mouseButton);
+        // Module toggles
+        if (mouseX > panelX + sidebarWidth) {
+            ArrayList<Module> mods = Client.INSTANCE.manager.getModulesByCategory(selected);
+            int contentX = panelX + sidebarWidth + 16;
+            int contentY = panelY + 38;
+            int btnW = 160;
+            int btnH = 22;
+            int gap = 8;
+            int col = 0;
+            int row = 0;
+
+            for (Module m : mods) {
+                int bx = contentX + col * (btnW + gap);
+                int by = contentY + row * (btnH + gap);
+
+                if (mouseX >= bx && mouseX <= bx + btnW && mouseY >= by && mouseY <= by + btnH) {
+                    m.toggle();
+                    return;
+                }
+
+                col++;
+                if (col > 2) {
+                    col = 0;
+                    row++;
+                }
+            }
         }
 
         super.mouseClicked(mouseX, mouseY, mouseButton);
@@ -114,8 +162,11 @@ public class ClickGuiScreen extends GuiScreen {
 
     @Override
     protected void keyTyped(char typedChar, int keyCode) {
-        if (keyCode == KeyboardConstants.KEY_ESCAPE) {
+        if (keyCode == KeyboardConstants.KEY_ESCAPE || keyCode == KeyboardConstants.KEY_RSHIFT) {
             mc.displayGuiScreen(null);
+            // also disable the ClickGui module so it stays in sync
+            Module gui = Client.INSTANCE.manager.getModuleByName("ClickGUI");
+            if (gui != null && gui.isEnabled()) gui.toggle();
         }
     }
 
@@ -124,275 +175,10 @@ public class ClickGuiScreen extends GuiScreen {
         return false;
     }
 
-    public void drawDescription(String text, int mouseX, int mouseY) {
-
-        int padding = 5;
-        int textWidth = fontRendererObj.getStringWidth(text);
-        int boxX = mouseX + 8;
-        int boxY = mouseY + 8;
-
-        drawRect(boxX, boxY, boxX + textWidth + padding * 2, boxY + 12 + padding, 0x90000000);
-        fontRendererObj.drawString(text, boxX + padding, boxY + padding, TEXT_COLOR);
-    }
-
     private void drawOutline(int x1, int y1, int x2, int y2, int color) {
         drawRect(x1, y1, x2, y1 + 1, color);
         drawRect(x1, y2 - 1, x2, y2, color);
         drawRect(x1, y1, x1 + 1, y2, color);
         drawRect(x2 - 1, y1, x2, y2, color);
     }
-
-
-    public class Panel {
-        public Category category;
-        public int x, y, width = 90, height = 16;
-        public boolean dragging = false;
-        public int dragX, dragY;
-        public boolean open = true;
-        private NumberSetting draggingSlider = null;
-        private int sliderX = 0;
-        private int sliderWidth = 0;
-        public Panel(Category category, int x, int y) {
-            this.category = category;
-            this.x = x;
-            this.y = y;
-        }
-
-        private boolean hasSettings(Module module) {
-            return module.getSettings() != null && !module.getSettings().isEmpty();
-        }
-
-        public String getHoveredDescription(int mouseX, int mouseY) {
-            if (!open) return null;
-
-            int offset = height;
-
-            for (Module module : Client.INSTANCE.manager.getModulesByCategory(category)) {
-
-                if (isHover(mouseX, mouseY, x, y + offset, width, 14)) {
-                    return module.getDescription();
-                }
-                offset += 14;
-
-                if (module.open && hasSettings(module)) {
-                    for (Setting<?> setting : module.getSettings()) {
-                        if (isHover(mouseX, mouseY, x, y + offset, width, 14)) {
-                            return setting.getName();
-                        }
-                        offset += 14;
-                    }
-                }
-            }
-
-            return null;
-        }
-
-        public void draw(int mouseX, int mouseY) {
-
-            if (!Mouse.isButtonDown(0)) {
-                dragging = false;
-                draggingSlider = null;
-            }
-            if (dragging) {
-                this.x = mouseX - dragX;
-                this.y = mouseY - dragY;
-            }
-
-            if (open) {
-                drawOutline(x, y, x + width, y + getTotalHeight(), PANEL_OUTLINE);
-            } else {
-                drawOutline(x, y, x + width, y + height, PANEL_OUTLINE);
-            }
-
-            drawRect(x, y, x + width, y + height, PANEL_BG);
-
-            fontRendererObj.drawString(category.name(), x + 4, y + 4, TEXT_COLOR);
-
-            if (open) {
-
-                int offset = height;
-
-                for (Module module : Client.INSTANCE.manager.getModulesByCategory(category)) {
-
-                    drawRect(x, y + offset, x + width, y + offset + 14, module.isEnabled() ? MODULE_ENABLED : MODULE_DISABLED);
-
-                    String symbol = module.open ? "-" : "+";
-                    fontRendererObj.drawString(symbol, x + width - 10, y + offset + 4, ACCENT_COLOR);
-                    fontRendererObj.drawString(module.getName(), x + 4, y + offset + 4, TEXT_COLOR);
-
-                    offset += 14;
-
-                    if (module.open && hasSettings(module)) {
-                        for (Setting<?> setting : module.getSettings()) {
-
-                            drawRect(x, y + offset, x + width, y + offset + 14, MODULE_DISABLED);
-                            drawSetting(setting, x, y + offset);
-
-                            offset += 14;
-                        }
-                    }
-                }
-            }
-        }
-
-        private void drawSetting(Setting<?> s, int x, int y) {
-
-            if (s instanceof BooleanSetting bs) {
-                fontRendererObj.drawString(bs.getName() + " : " + bs.getValue(), x + 4, y + 4, TEXT_COLOR);
-                return;
-            }
-
-            if (s instanceof ModeSetting ms) {
-                fontRendererObj.drawString(ms.getName() + " : " + ms.getValue() + " ...", x + 4, y + 4, TEXT_COLOR);
-                return;
-            }
-
-            if (s instanceof NumberSetting number) {
-                drawRect(x, y, x + width, y + 14, MODULE_DISABLED);
-                fontRendererObj.drawString(number.getName() + " : " + number.getValue(), x + 4, y + 4, TEXT_COLOR);
-                int barX = x + 4;
-                int barY = y + 12;
-                int barW = width - 8;
-                int barH = 2;
-                drawRect(barX, barY, barX + barW, barY + barH, SLIDER_BG);
-                double percent = (number.getValue() - number.getMin()) / (number.getMax() - number.getMin());
-                int fillW = (int)(percent * barW);
-                drawRect(barX, barY, barX + fillW, barY + barH, SLIDER_FILL);
-                int knobX = barX + fillW;
-                drawRect(knobX - 1, barY, knobX + 1, barY + barH, SLIDER_KNOB);
-            }
-        }
-
-        public void mouseDragged(int mouseX, int mouseY, int mouseButton) {
-            if (draggingSlider != null && mouseButton == 0) {
-                double percent = (mouseX - sliderX) / (double) sliderWidth;
-                percent = Math.max(0.0, Math.min(1.0, percent));
-                double rawValue = draggingSlider.getMin() + percent * (draggingSlider.getMax() - draggingSlider.getMin());
-                double increment = draggingSlider.getIncrement();
-                if (increment > 0) {
-                    double steps = (rawValue - draggingSlider.getMin()) / increment;
-                    double snapped = draggingSlider.getMin() + Math.round(steps) * increment;
-                    snapped = Math.round(snapped * 10000.0) / 10000.0;
-                    snapped = Math.max(draggingSlider.getMin(), Math.min(draggingSlider.getMax(), snapped));
-                    draggingSlider.setValue(snapped);
-                } else {
-                    draggingSlider.setValue(Math.max(draggingSlider.getMin(), Math.min(draggingSlider.getMax(), rawValue)));
-                }
-            }
-
-            if (dragging && mouseButton == 0) {
-                this.x = mouseX - dragX;
-                this.y = mouseY - dragY;
-            }
-        }
-
-        public void mouseClicked(int mouseX, int mouseY, int mouseButton) {
-            if (isHover(mouseX, mouseY, x, y, width, height)) {
-
-                if (mouseButton == 0) {
-                    dragging = true;
-                    dragX = mouseX - x;
-                    dragY = mouseY - y;
-                }
-
-                if (mouseButton == 1) {
-                    dragging = false;
-                    open = !open;
-                }
-
-                return;
-            }
-
-            if (open) {
-
-                int offset = height;
-
-                for (Module module : Client.INSTANCE.manager.getModulesByCategory(category)) {
-
-                    if (isHover(mouseX, mouseY, x, y + offset, width, 14)) {
-
-                        int gearSize = 12;
-                        int gearX = x + width - gearSize - 4;
-                        int gearY = y + offset + 1;
-
-                        boolean overGear = mouseX >= gearX && mouseX <= gearX + gearSize && mouseY >= gearY && mouseY <= gearY + gearSize;
-
-                        if (overGear && mouseButton == 0) {
-                            module.open = !module.open;
-                            return;
-                        }
-
-                        if (mouseButton == 0) {
-                            module.toggle();
-                        }
-
-                        if (mouseButton == 1 || (hasSettings(module) && mouseX >= x + width - 12)) {
-                            module.open = !module.open;
-                        }
-
-                        return;
-                    }
-
-                    offset += 14;
-
-                    if (module.open && hasSettings(module)) {
-                        for (Setting<?> setting : module.getSettings()) {
-
-                            if (isHover(mouseX, mouseY, x, y + offset, width, 14)) {
-
-                                if (setting instanceof BooleanSetting && mouseButton == 0) {
-                                    ((BooleanSetting) setting).toggle();
-                                }
-
-                                if (setting instanceof ModeSetting && mouseButton == 0) {
-                                    ((ModeSetting) setting).cycle();
-                                }
-
-                                if (setting instanceof NumberSetting && mouseButton == 0) {
-                                    draggingSlider = (NumberSetting) setting;
-                                    sliderX = x;
-                                    sliderWidth = width;
-                                    double snapped = getSnapped(mouseX);
-                                    draggingSlider.setValue(snapped);
-                                }
-
-                                return;
-                            }
-
-                            offset += 14;
-                        }
-                    }
-                }
-            }
-        }
-
-        private double getSnapped(int mouseX) {
-            double percent = (mouseX - x) / (double) width;
-            percent = Math.max(0.0, Math.min(1.0, percent));
-            double rawValue = draggingSlider.getMin() + percent * (draggingSlider.getMax() - draggingSlider.getMin());
-            double increment = draggingSlider.getIncrement();
-            double steps = (rawValue - draggingSlider.getMin()) / increment;
-            double snapped = draggingSlider.getMin() + Math.round(steps) * increment;
-            snapped = Math.round(snapped * 10000.0) / 10000.0;
-            snapped = Math.max(draggingSlider.getMin(), Math.min(draggingSlider.getMax(), snapped));
-            return snapped;
-        }
-
-        private boolean isHover(int mx, int my, int x, int y, int w, int h) {
-            return mx >= x && mx <= x + w && my >= y && my <= y + h;
-        }
-
-        private int getTotalHeight() {
-            int total = height;
-            for (Module module : Client.INSTANCE.manager.getModulesByCategory(category)) {
-                total += 14;
-                if (module.open && hasSettings(module)) {
-                    total += module.getSettings().size() * 14;
-                }
-            }
-            return total;
-        }
-    }
-
 }
-
