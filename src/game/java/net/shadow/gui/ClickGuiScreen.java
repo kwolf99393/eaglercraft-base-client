@@ -21,7 +21,11 @@ public class ClickGuiScreen extends GuiScreen {
 
     public ClickGuiScreen() {
         int x = 20;
-        for (Category c : Category.values()) { panelX.put(c, x); expanded.put(c, true); x += 110; }
+        for (Category c : Category.values()) {
+            panelX.put(c, x);
+            expanded.put(c, true);
+            x += 110;
+        }
     }
 
     @Override
@@ -31,19 +35,19 @@ public class ClickGuiScreen extends GuiScreen {
         for (Category cat : Category.values()) {
             int px = panelX.getOrDefault(cat, 20);
             drawRect(px, y0, px + 100, y0 + 14, 0xDD111111);
-            fontRenderer.drawStringWithShadow(cat.displayName, px + 4, y0 + 3, 0x55FFFF);
+            this.fontRendererObj.drawStringWithShadow(cat.displayName, px + 4, y0 + 3, 0x55FFFF);
             if (!expanded.getOrDefault(cat, true)) continue;
             List<Module> mods = ClientCore.getInstance().getModuleManager().getModulesByCategory(cat);
             int my = y0 + 14;
             for (Module m : mods) {
                 int bg = m.isEnabled() ? 0xAA115511 : 0xAA222222;
                 drawRect(px, my, px + 100, my + 12, bg);
-                fontRenderer.drawStringWithShadow(m.getName(), px + 3, my + 2, 0xFFFFFF);
+                this.fontRendererObj.drawStringWithShadow(m.getName(), px + 3, my + 2, 0xFFFFFF);
                 if (expandedModule == m) {
                     int sy = my + 12;
                     for (Setting<?> s : m.getSettings()) {
                         drawRect(px, sy, px + 100, sy + 11, 0xAA000000);
-                        fontRenderer.drawStringWithShadow(s.getName() + ": " + s.serialize(), px + 3, sy + 1, 0xAAAAAA);
+                        this.fontRendererObj.drawStringWithShadow(s.getName() + ": " + s.serialize(), px + 3, sy + 1, 0xAAAAAA);
                         sy += 11;
                     }
                     my = sy - 12;
@@ -94,5 +98,8 @@ public class ClickGuiScreen extends GuiScreen {
         super.mouseClicked(mouseX, mouseY, mouseButton);
     }
 
-    @Override public boolean doesGuiPauseGame() { return false; }
+    @Override
+    public boolean doesGuiPauseGame() {
+        return false;
+    }
 }

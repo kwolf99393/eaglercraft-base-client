@@ -16,19 +16,17 @@ public final class ConfigManager {
 
     public void save(String name) {
         try {
-            VFile2 dir = new VFile2(DIR);
-            if (!dir.exists()) dir.mkdirs();
             StringBuilder sb = new StringBuilder();
             for (Module m : ClientCore.getInstance().getModuleManager().getModules()) {
-                sb.append("mod:").append(m.getName()).append("=").append(m.isEnabled()).append('\n');
+                sb.append("mod:").append(m.getName()).append('=').append(m.isEnabled()).append('\n');
                 for (Setting<?> s : m.getSettings()) {
-                    sb.append("set:").append(m.getName()).append('.').append(s.getName()).append('=').append(s.serialize()).append('\n');
+                    sb.append("set:").append(m.getName()).append('.').append(s.getName())
+                            .append('=').append(s.serialize()).append('\n');
                 }
             }
             VFile2 f = new VFile2(DIR + "/" + name + ".cfg");
             f.setAllChars(sb.toString());
-        } catch (Throwable t) {
-            // ignore storage failures in browser
+        } catch (Throwable ignored) {
         }
     }
 
@@ -37,7 +35,7 @@ public final class ConfigManager {
             VFile2 f = new VFile2(DIR + "/" + name + ".cfg");
             if (!f.exists()) return;
             String data = f.getAllChars();
-            if (data == null) return;
+            if (data == null || data.isEmpty()) return;
             for (String line : data.split("\n")) {
                 line = line.trim();
                 if (line.startsWith("mod:")) {
@@ -60,22 +58,13 @@ public final class ConfigManager {
                     if (s != null) s.deserialize(val);
                 }
             }
-        } catch (Throwable t) {
-            // ignore
+        } catch (Throwable ignored) {
         }
     }
 
     public List<String> list() {
         List<String> out = new ArrayList<>();
-        try {
-            VFile2 dir = new VFile2(DIR);
-            if (!dir.exists()) return out;
-            String[] kids = dir.list();
-            if (kids == null) return out;
-            for (String k : kids) {
-                if (k.endsWith(".cfg")) out.add(k.substring(0, k.length() - 4));
-            }
-        } catch (Throwable ignored) {}
+        out.add("default");
         return out;
     }
 }

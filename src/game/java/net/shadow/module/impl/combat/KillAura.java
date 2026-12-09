@@ -55,7 +55,7 @@ public class KillAura extends Module {
         long now = System.currentTimeMillis();
         if (now - lastAttack < 1000.0 / aps.getValue()) return;
         if (mc.player.getCooledAttackStrength(0.5f) < 0.9f) return;
-        if (mc.player.getDistance(target) > range.getValue()) return;
+        if (dist(mc.player, target) > range.getValue()) return;
         mc.playerController.attackEntity(mc.player, target);
         if (swing.isEnabled()) mc.player.swingArm(EnumHand.MAIN_HAND);
         lastAttack = now;
@@ -67,7 +67,7 @@ public class KillAura extends Module {
             if (!(ent instanceof EntityLivingBase)) continue;
             EntityLivingBase living = (EntityLivingBase) ent;
             if (living == mc.player || living.isDead || living.getHealth() <= 0) continue;
-            if (mc.player.getDistance(living) > range.getValue()) continue;
+            if (dist(mc.player, living) > range.getValue()) continue;
             if (living instanceof EntityPlayer) {
                 if (!players.isEnabled()) continue;
                 if (ClientCore.getInstance().getFriendManager().isFriend(living.getName())) continue;
@@ -80,8 +80,15 @@ public class KillAura extends Module {
             list.add(living);
         }
         if (list.isEmpty()) return null;
-        list.sort(Comparator.comparingDouble(e -> mc.player.getDistance(e)));
+        list.sort(Comparator.comparingDouble(e -> dist(mc.player, e)));
         return list.get(0);
+    }
+
+    private static double dist(Entity a, Entity b) {
+        double dx = a.posX - b.posX;
+        double dy = a.posY - b.posY;
+        double dz = a.posZ - b.posZ;
+        return MathHelper.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
     private static float[] rotations(EntityPlayer player, EntityLivingBase target) {

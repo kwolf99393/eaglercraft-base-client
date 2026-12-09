@@ -5,8 +5,6 @@ import net.minecraft.util.text.TextComponentString;
 import net.shadow.core.ClientCore;
 import net.shadow.module.Module;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 
 public final class CommandManager {
@@ -22,28 +20,44 @@ public final class CommandManager {
         System.arraycopy(parts, 1, args, 0, args.length);
         try {
             switch (cmd) {
-                case "help": help(); break;
-                case "toggle": case "t":
+                case "help":
+                    chat(".help .toggle .modules .panic .unpanic .friend .config");
+                    break;
+                case "toggle":
+                case "t":
                     if (args.length < 1) { chat("Usage: .toggle <module>"); break; }
                     Module m = ClientCore.getInstance().getModuleManager().getModule(args[0]);
                     if (m == null) { chat("Unknown module: " + args[0]); break; }
-                    m.toggle(); chat(m.getName() + " " + (m.isEnabled() ? "enabled" : "disabled")); break;
-                case "modules": case "mods":
-                    for (Module mod : ClientCore.getInstance().getModuleManager().getModules())
+                    m.toggle();
+                    chat(m.getName() + " " + (m.isEnabled() ? "enabled" : "disabled"));
+                    break;
+                case "modules":
+                case "mods":
+                    for (Module mod : ClientCore.getInstance().getModuleManager().getModules()) {
                         chat((mod.isEnabled() ? "[ON] " : "[OFF] ") + mod.getName());
+                    }
                     break;
                 case "panic":
-                    ClientCore.getInstance().setPanic(true); chat("Panic enabled"); break;
+                    ClientCore.getInstance().setPanic(true);
+                    chat("Panic enabled");
+                    break;
                 case "unpanic":
-                    ClientCore.getInstance().setPanic(false); chat("Panic disabled"); break;
+                    ClientCore.getInstance().setPanic(false);
+                    chat("Panic disabled");
+                    break;
                 case "friend":
                     if (args.length < 1) { chat("Usage: .friend add|remove|list <name>"); break; }
                     String sub = args[0].toLowerCase(Locale.ROOT);
                     if (sub.equals("list")) {
                         for (String n : ClientCore.getInstance().getFriendManager().getFriends()) chat(n);
                     } else if (args.length >= 2) {
-                        if (sub.equals("add")) { ClientCore.getInstance().getFriendManager().add(args[1]); chat("Added " + args[1]); }
-                        else if (sub.equals("remove")) { ClientCore.getInstance().getFriendManager().remove(args[1]); chat("Removed " + args[1]); }
+                        if (sub.equals("add")) {
+                            ClientCore.getInstance().getFriendManager().add(args[1]);
+                            chat("Added " + args[1]);
+                        } else if (sub.equals("remove")) {
+                            ClientCore.getInstance().getFriendManager().remove(args[1]);
+                            chat("Removed " + args[1]);
+                        }
                     }
                     break;
                 case "config":
@@ -56,7 +70,8 @@ public final class CommandManager {
                         for (String c : ClientCore.getInstance().getConfigManager().list()) chat(c);
                     break;
                 default:
-                    chat("Unknown command. .help"); break;
+                    chat("Unknown command. .help");
+                    break;
             }
         } catch (Exception e) {
             chat("Error: " + e.getMessage());
@@ -64,12 +79,10 @@ public final class CommandManager {
         return true;
     }
 
-    private void help() {
-        chat(".help .toggle .modules .panic .unpanic .friend .config");
-    }
-
     private void chat(String msg) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.player != null) mc.player.sendMessage(new TextComponentString("\u00a7b[Shadow]\u00a7r " + msg));
+        if (mc.ingameGUI != null) {
+            mc.ingameGUI.getChatGUI().printChatMessage(new TextComponentString("\u00a7b[Shadow]\u00a7r " + msg));
+        }
     }
 }
