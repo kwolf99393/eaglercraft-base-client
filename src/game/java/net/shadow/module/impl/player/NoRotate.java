@@ -1,0 +1,8 @@
+package net.shadow.module.impl.player;
+
+import net.shadow.module.Category;
+import net.shadow.module.Module;
+
+public class NoRotate extends Module {
+    public NoRotate() { super("NoRotate", "Ignore server rotations", Category.PLAYER); }
+}
