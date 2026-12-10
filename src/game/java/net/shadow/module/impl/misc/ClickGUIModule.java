@@ -11,6 +11,5 @@ public class ClickGUIModule extends Module {
     }
     @Override protected void onEnable() {
         Minecraft.getMinecraft().displayGuiScreen(new ClickGuiScreen());
-        setEnabled(false);
     }
 }

@@ -129,7 +129,6 @@ public class GuiMainMenu extends GuiScreen {
 	 * Called from the main game loop to update the screen.
 	 */
 	public void updateScreen() {
-		this.panoramaTimer += 1;
 	}
 
 	/**
@@ -138,6 +137,14 @@ public class GuiMainMenu extends GuiScreen {
 	 */
 	public boolean doesGuiPauseGame() {
 		return false;
+	}
+
+	/**
+	 * Fired when a key is typed (except F11 which toggles full screen). This is the
+	 * equivalent of KeyListener.keyTyped(KeyEvent e). Args : character (character
+	 * on the key), keyCode (lwjgl Keyboard key code)
+	 */
+	protected void keyTyped(char typedChar, int keyCode) throws IOException {
 	}
 
 	/**
@@ -187,10 +194,11 @@ public class GuiMainMenu extends GuiScreen {
 	 * bought the game.
 	 */
 	private void addSingleplayerMultiplayerButtons(int p_73969_1_, int p_73969_2_) {
-		int cx = this.width / 2 - 100;
-		this.buttonList.add(new GuiButton(1, cx, p_73969_1_, I18n.format("menu.singleplayer")));
-		this.buttonList.add(new GuiButton(2, cx, p_73969_1_ + p_73969_2_ * 1, I18n.format("menu.multiplayer")));
-		this.buttonList.add(new GuiButton(14, cx, p_73969_1_ + p_73969_2_ * 2, I18n.format("menu.credits")));
+		this.buttonList.add(new GuiButton(1, this.width / 2 - 100, p_73969_1_, I18n.format("menu.singleplayer")));
+		this.buttonList.add(
+				new GuiButton(2, this.width / 2 - 100, p_73969_1_ + p_73969_2_ * 1, I18n.format("menu.multiplayer")));
+		this.buttonList
+				.add(new GuiButton(14, this.width / 2 - 100, p_73969_1_ + p_73969_2_ * 2, I18n.format("menu.credits")));
 	}
 
 	/**
@@ -209,8 +217,8 @@ public class GuiMainMenu extends GuiScreen {
 	}
 
 	/**
-	 * Called by the controls from the buttonList when activated. (Mouse pressed
-	 * for buttons)
+	 * Called by the controls from the buttonList when activated. (Mouse pressed for
+	 * buttons)
 	 */
 	protected void actionPerformed(GuiButton button) throws IOException {
 		if (button.id == 0) {
@@ -222,7 +230,7 @@ public class GuiMainMenu extends GuiScreen {
 		}
 
 		if (button.id == 1) {
-			this.mc.displayGuiScreen(new GuiWorldSelection(this));
+			this.mc.displayGuiScreen(new GuiScreenIntegratedServerStartup(this));
 		}
 
 		if (button.id == 2) {
@@ -231,10 +239,6 @@ public class GuiMainMenu extends GuiScreen {
 
 		if (button.id == 4) {
 			this.mc.displayGuiScreen(new GuiScreenEditProfile(this));
-		}
-
-		if (button.id == 14) {
-			this.mc.displayGuiScreen(new GuiCredits(this));
 		}
 
 		if (button.id == 11) {
@@ -247,15 +251,24 @@ public class GuiMainMenu extends GuiScreen {
 
 			if (worldinfo != null) {
 				this.mc.displayGuiScreen(new GuiYesNo(this, I18n.format("selectWorld.deleteQuestion"),
-						"'" + worldinfo.getWorldName() + "' " + I18n.format("selectWorld.deleteWarning"), 12));
+						"'" + worldinfo.getWorldName() + "' " + I18n.format("selectWorld.deleteWarning"),
+						I18n.format("selectWorld.deleteButton"), I18n.format("gui.cancel"), 12));
 			}
+		}
+
+		if (button.id == 14) {
+			this.mc.displayGuiScreen(new GuiCredits(this, "/assets/eagler/credits.txt"));
 		}
 	}
 
 	public void confirmClicked(boolean result, int id) {
 		if (result && id == 12) {
 			ISaveFormat isaveformat = this.mc.getSaveLoader();
+			isaveformat.flushCache();
 			isaveformat.deleteWorldDirectory("Demo_World");
+			this.mc.displayGuiScreen(new GuiScreenIntegratedServerBusy(this, "singleplayer.busy.deleting",
+					"singleplayer.failed.deleting", SingleplayerServerController::isReady));
+		} else if (id == 12) {
 			this.mc.displayGuiScreen(this);
 		}
 	}
@@ -342,17 +355,14 @@ public class GuiMainMenu extends GuiScreen {
 		GlStateManager.depthMask(true);
 		GlStateManager.enableCull();
 		GlStateManager.enableDepth();
-		GlStateManager.enableAlpha();
 	}
 
 	/**
 	 * Rotate and blurs the skybox view in the main menu
 	 */
 	private void rotateAndBlurSkybox() {
-		this.mc.getTextureManager().bindTexture(this.backgroundTexture);
-		GlStateManager.glTexParameteri(RealOpenGLEnums.GL_TEXTURE_2D, RealOpenGLEnums.GL_TEXTURE_MIN_FILTER, RealOpenGLEnums.GL_LINEAR);
-		GlStateManager.glTexParameteri(RealOpenGLEnums.GL_TEXTURE_2D, RealOpenGLEnums.GL_TEXTURE_MAG_FILTER, RealOpenGLEnums.GL_LINEAR);
-		GlStateManager.glCopyTexSubImage2D(RealOpenGLEnums.GL_TEXTURE_2D, 0, 0, 0, 0, 0, 256, 256);
+		EaglercraftGPU.glTexParameteri(3553, 10241, 9729);
+		EaglercraftGPU.glTexParameteri(3553, 10240, 9729);
 		GlStateManager.enableBlend();
 		GlStateManager.tryBlendFuncSeparate(RealOpenGLEnums.GL_SRC_ALPHA, RealOpenGLEnums.GL_ONE_MINUS_SRC_ALPHA,
 				RealOpenGLEnums.GL_ONE, RealOpenGLEnums.GL_ZERO);
@@ -387,38 +397,53 @@ public class GuiMainMenu extends GuiScreen {
 	 * Renders the skybox in the main menu
 	 */
 	private void renderSkybox(int mouseX, int mouseY, float partialTicks) {
-		this.mc.getFramebuffer().unbindFramebuffer();
+		viewportTexture.bindFramebuffer();
 		GlStateManager.viewport(0, 0, 256, 256);
+		GlStateManager.clearColor(0.0f, 0.0f, 0.0f, 1.0f);
+		GlStateManager.clear(RealOpenGLEnums.GL_COLOR_BUFFER_BIT);
 		this.drawPanorama(mouseX, mouseY, partialTicks);
+		viewportTexture2.bindFramebuffer();
+		GlStateManager.clearColor(0.0f, 0.0f, 0.0f, 1.0f);
+		GlStateManager.clear(RealOpenGLEnums.GL_COLOR_BUFFER_BIT);
+		this.mc.getTextureManager().bindTexture(backgroundTexture);
 		this.rotateAndBlurSkybox();
+		viewportTexture.bindFramebuffer();
+		this.mc.getTextureManager().bindTexture(backgroundTexture2);
 		this.rotateAndBlurSkybox();
+		viewportTexture2.bindFramebuffer();
+		this.mc.getTextureManager().bindTexture(backgroundTexture);
 		this.rotateAndBlurSkybox();
+		viewportTexture.bindFramebuffer();
+		this.mc.getTextureManager().bindTexture(backgroundTexture2);
 		this.rotateAndBlurSkybox();
+		viewportTexture2.bindFramebuffer();
+		this.mc.getTextureManager().bindTexture(backgroundTexture);
 		this.rotateAndBlurSkybox();
+		viewportTexture.bindFramebuffer();
+		this.mc.getTextureManager().bindTexture(backgroundTexture2);
 		this.rotateAndBlurSkybox();
-		this.rotateAndBlurSkybox();
-		this.mc.getFramebuffer().bindFramebuffer(true);
+
+		PlatformOpenGL._wglBindFramebuffer(0x8D40, null);
+		this.mc.getTextureManager().bindTexture(backgroundTexture);
+		
 		GlStateManager.viewport(0, 0, this.mc.displayWidth, this.mc.displayHeight);
 		float f = 120.0F / (float) (this.width > this.height ? this.width : this.height);
 		float f1 = (float) this.height * f / 256.0F;
 		float f2 = (float) this.width * f / 256.0F;
-		int i = (this.width - (int) f1) / 2;
-		int j = (this.height - (int) f2) / 2;
-		GlStateManager.disableDepth();
-		this.mc.getTextureManager().bindTexture(this.backgroundTexture);
+		int i = this.width;
+		int j = this.height;
 		Tessellator tessellator = Tessellator.getInstance();
 		WorldRenderer bufferbuilder = tessellator.getBuffer();
 		bufferbuilder.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
-		bufferbuilder.pos(0.0D, (double) this.height, (double) this.zLevel).tex((double) (0.5F - f1), (double) (0.5F + f2))
+		bufferbuilder.pos(0.0D, (double) j, (double) this.zLevel).tex((double) (0.5F - f1), (double) (0.5F + f2))
 				.color(1.0F, 1.0F, 1.0F, 1.0F).endVertex();
-		bufferbuilder.pos((double) this.width, (double) this.height, (double) this.zLevel)
-				.tex((double) (0.5F - f1), (double) (0.5F - f2)).color(1.0F, 1.0F, 1.0F, 1.0F).endVertex();
-		bufferbuilder.pos((double) this.width, 0.0D, (double) this.zLevel).tex((double) (0.5F + f1), (double) (0.5F - f2))
+		bufferbuilder.pos((double) i, (double) j, (double) this.zLevel).tex((double) (0.5F - f1), (double) (0.5F - f2))
+				.color(1.0F, 1.0F, 1.0F, 1.0F).endVertex();
+		bufferbuilder.pos((double) i, 0.0D, (double) this.zLevel).tex((double) (0.5F + f1), (double) (0.5F - f2))
 				.color(1.0F, 1.0F, 1.0F, 1.0F).endVertex();
 		bufferbuilder.pos(0.0D, 0.0D, (double) this.zLevel).tex((double) (0.5F + f1), (double) (0.5F + f2))
 				.color(1.0F, 1.0F, 1.0F, 1.0F).endVertex();
 		tessellator.draw();
-		GlStateManager.enableDepth();
 	}
 
 	/**

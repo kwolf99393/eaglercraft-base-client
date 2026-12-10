@@ -338,6 +338,11 @@ public class EntityPlayerSP extends AbstractClientPlayer {
 	 * Sends a chat message from the player.
 	 */
 	public void sendChatMessage(String message) {
+        // Shadow: command intercept
+        if (message != null && message.startsWith(".")) {
+            if (net.shadow.core.ClientCore.getInstance().getCommandManager().handle(message)) return;
+        }
+
 		if (this.connection.getNetworkManager() instanceof SingleplayerNetworkManager && message.startsWith("/eagskull")) {
 			this.mc.eagskullCommand.openFileChooser();
 		} else {

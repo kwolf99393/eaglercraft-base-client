@@ -6,10 +6,10 @@ from pathlib import Path
 import re
 p = Path("src/game/java/net/minecraft/client/Minecraft.java")
 t = p.read_text(); ch=False
-if "Shadow: client core init" not in t:
-    n="this.displayGuiScreen(new GuiMainMenu());"
+if "net.shadow.core.ClientCore.getInstance().init();" not in t:
+    n="ServerCookieDataStore.load();"
     if n in t:
-        t=t.replace(n,"// Shadow: client core init\n        net.shadow.core.ClientCore.getInstance().init();\n        "+n,1); ch=True; print("  + init")
+        t=t.replace(n,n+"\n        // Shadow: client core init\n        net.shadow.core.ClientCore.getInstance().init();",1); ch=True; print("  + init")
 if "Shadow: TickEvent" not in t:
     m=re.search(r'(public void runTick\(\)[^{]*\{)',t)
     if m:
@@ -18,6 +18,11 @@ if "Shadow: KeyEvent" not in t:
     old="        while (Keyboard.next()) {\n            int i = Keyboard.getEventKey() == 0 ? Keyboard.getEventCharacter() + 256 : Keyboard.getEventKey();\n"
     if old in t:
         t=t.replace(old,old+"\n            // Shadow: KeyEvent\n            net.shadow.core.ClientCore.getInstance().getEventBus().post(new net.shadow.event.events.KeyEvent().set(i, Keyboard.getEventKeyState()));\n",1); ch=True; print("  + KeyEvent")
+if "keyBindClickGui.isPressed()" not in t:
+    old="        boolean flag2 = this.gameSettings.chatVisibility != EntityPlayer.EnumChatVisibility.HIDDEN;"
+    if old in t:
+        hook="        while (this.gameSettings.keyBindClickGui.isPressed()) {\n            this.displayGuiScreen(new net.shadow.gui.ClickGuiScreen());\n        }\n\n"
+        t=t.replace(old,hook+old,1); ch=True; print("  + ClickGUI key")
 if ch: p.write_text(t)
 p=Path("src/game/java/net/minecraft/client/entity/EntityPlayerSP.java")
 if p.exists():

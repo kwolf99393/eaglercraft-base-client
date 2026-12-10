@@ -10,22 +10,26 @@ import net.shadow.module.settings.NumberSetting;
 import net.shadow.module.settings.Setting;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class ClickGuiScreen extends GuiScreen {
-    private final Map<Category, Integer> panelX = new HashMap<>();
-    private final Map<Category, Boolean> expanded = new HashMap<>();
+    private final boolean[] expanded = new boolean[Category.values().length];
     private Module expandedModule;
 
     public ClickGuiScreen() {
-        int x = 20;
-        for (Category c : Category.values()) {
-            panelX.put(c, x);
-            expanded.put(c, true);
-            x += 110;
-        }
+        java.util.Arrays.fill(expanded, true);
+    }
+
+    private int panelWidth() {
+        return Math.max(48, Math.min(100, (this.width - 20 - (Category.values().length - 1) * 8)
+                / Category.values().length));
+    }
+
+    private int panelX(Category category) {
+        int gap = this.width >= 790 ? 10 : 8;
+        int totalWidth = Category.values().length * panelWidth() + (Category.values().length - 1) * gap;
+        int startX = Math.max(4, (this.width - totalWidth) / 2);
+        return startX + category.ordinal() * (panelWidth() + gap);
     }
 
     @Override
@@ -33,21 +37,27 @@ public class ClickGuiScreen extends GuiScreen {
         drawDefaultBackground();
         int y0 = 20;
         for (Category cat : Category.values()) {
-            int px = panelX.getOrDefault(cat, 20);
-            drawRect(px, y0, px + 100, y0 + 14, 0xDD111111);
-            this.fontRendererObj.drawStringWithShadow(cat.displayName, px + 4, y0 + 3, 0x55FFFF);
-            if (!expanded.getOrDefault(cat, true)) continue;
+            int px = panelX(cat);
+            int panelWidth = panelWidth();
+            drawRect(px, y0, px + panelWidth, y0 + 14, 0xDD111111);
+            this.fontRendererObj.drawStringWithShadow(
+                    this.fontRendererObj.trimStringToWidth(cat.displayName, panelWidth - 8), px + 4, y0 + 3, 0x55FFFF);
+            if (!expanded[cat.ordinal()]) continue;
             List<Module> mods = ClientCore.getInstance().getModuleManager().getModulesByCategory(cat);
             int my = y0 + 14;
             for (Module m : mods) {
                 int bg = m.isEnabled() ? 0xAA115511 : 0xAA222222;
-                drawRect(px, my, px + 100, my + 12, bg);
-                this.fontRendererObj.drawStringWithShadow(m.getName(), px + 3, my + 2, 0xFFFFFF);
+                drawRect(px, my, px + panelWidth, my + 12, bg);
+                this.fontRendererObj.drawStringWithShadow(
+                        this.fontRendererObj.trimStringToWidth(m.getName(), panelWidth - 6), px + 3, my + 2, 0xFFFFFF);
                 if (expandedModule == m) {
                     int sy = my + 12;
                     for (Setting<?> s : m.getSettings()) {
-                        drawRect(px, sy, px + 100, sy + 11, 0xAA000000);
-                        this.fontRendererObj.drawStringWithShadow(s.getName() + ": " + s.serialize(), px + 3, sy + 1, 0xAAAAAA);
+                        drawRect(px, sy, px + panelWidth, sy + 11, 0xAA000000);
+                        String settingText = s.getName() + ": " + s.serialize();
+                        this.fontRendererObj.drawStringWithShadow(
+                                this.fontRendererObj.trimStringToWidth(settingText, panelWidth - 6), px + 3, sy + 1,
+                                0xAAAAAA);
                         sy += 11;
                     }
                     my = sy - 12;
@@ -62,16 +72,17 @@ public class ClickGuiScreen extends GuiScreen {
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         int y0 = 20;
         for (Category cat : Category.values()) {
-            int px = panelX.getOrDefault(cat, 20);
-            if (mouseX >= px && mouseX <= px + 100 && mouseY >= y0 && mouseY <= y0 + 14) {
-                if (mouseButton == 1) expanded.put(cat, !expanded.getOrDefault(cat, true));
+            int px = panelX(cat);
+            int panelWidth = panelWidth();
+            if (mouseX >= px && mouseX <= px + panelWidth && mouseY >= y0 && mouseY <= y0 + 14) {
+                if (mouseButton == 1) expanded[cat.ordinal()] = !expanded[cat.ordinal()];
                 return;
             }
-            if (!expanded.getOrDefault(cat, true)) continue;
+            if (!expanded[cat.ordinal()]) continue;
             List<Module> mods = ClientCore.getInstance().getModuleManager().getModulesByCategory(cat);
             int my = y0 + 14;
             for (Module m : mods) {
-                if (mouseX >= px && mouseX <= px + 100 && mouseY >= my && mouseY <= my + 12) {
+                if (mouseX >= px && mouseX <= px + panelWidth && mouseY >= my && mouseY <= my + 12) {
                     if (mouseButton == 0) m.toggle();
                     else if (mouseButton == 1) expandedModule = (expandedModule == m) ? null : m;
                     return;
@@ -79,7 +90,7 @@ public class ClickGuiScreen extends GuiScreen {
                 if (expandedModule == m) {
                     int sy = my + 12;
                     for (Setting<?> s : m.getSettings()) {
-                        if (mouseX >= px && mouseX <= px + 100 && mouseY >= sy && mouseY <= sy + 11) {
+                        if (mouseX >= px && mouseX <= px + panelWidth && mouseY >= sy && mouseY <= sy + 11) {
                             if (s instanceof BooleanSetting) ((BooleanSetting) s).toggle();
                             else if (s instanceof ModeSetting) ((ModeSetting) s).cycle();
                             else if (s instanceof NumberSetting) {

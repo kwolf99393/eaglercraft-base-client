@@ -526,6 +526,8 @@ public class Minecraft implements IThreadListener {
         EaglerProfile.read();
         ServerCookieDataStore.load();
 
+        net.shadow.core.ClientCore.getInstance().init();
+
         if (this.serverName != null) {
             this.displayGuiScreen(new GuiConnecting(new GuiScreenEditProfile(new GuiMainMenu()), this, this.serverName,
                     this.serverPort));
@@ -1196,6 +1198,9 @@ public class Minecraft implements IThreadListener {
      * Runs the current tick.
      */
     public void runTick() throws IOException {
+        // Shadow: TickEvent
+        net.shadow.core.ClientCore.getInstance().getEventBus().post(net.shadow.event.events.TickEvent.INSTANCE);
+
         if (this.rightClickDelayTimer > 0) {
             --this.rightClickDelayTimer;
         }
@@ -1399,6 +1404,9 @@ public class Minecraft implements IThreadListener {
         while (Keyboard.next()) {
             int i = Keyboard.getEventKey() == 0 ? Keyboard.getEventCharacter() + 256 : Keyboard.getEventKey();
 
+            // Shadow: KeyEvent
+            net.shadow.core.ClientCore.getInstance().getEventBus().post(new net.shadow.event.events.KeyEvent().set(i, Keyboard.getEventKeyState()));
+
             if (i == 0x1D && (Keyboard.areKeysLocked() || isFullScreen())) {
                 KeyBinding.setKeyBindState(gameSettings.keyBindSprint.getKeyCode(), Keyboard.getEventKeyState());
             }
@@ -1601,7 +1609,7 @@ public class Minecraft implements IThreadListener {
         //I did the ClickGui like this, whatever works
 
         while (this.gameSettings.keyBindClickGui.isPressed()) {
-            this.displayGuiScreen(new ClickGuiScreen());
+            this.displayGuiScreen(new net.shadow.gui.ClickGuiScreen());
         }
 
         boolean flag2 = this.gameSettings.chatVisibility != EntityPlayer.EnumChatVisibility.HIDDEN;

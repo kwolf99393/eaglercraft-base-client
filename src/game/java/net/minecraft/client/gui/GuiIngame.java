@@ -155,6 +155,9 @@ public class GuiIngame extends Gui {
 	}
 
 	public void renderGameOverlay(float partialTicks) {
+		// Shadow: post Render2DEvent for HUD modules
+		net.shadow.core.ClientCore.getInstance().getEventBus().post(new net.shadow.event.events.Render2DEvent().set(partialTicks));
+
 		ScaledResolution scaledresolution = mc.scaledResolution;
 		int i = scaledresolution.getScaledWidth();
 		int j = scaledresolution.getScaledHeight();
