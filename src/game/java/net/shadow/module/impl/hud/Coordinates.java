@@ -1,25 +1,22 @@
 package net.shadow.module.impl.hud;
 
 import net.minecraft.client.Minecraft;
-import net.shadow.core.ClientCore;
-import net.shadow.event.events.Render2DEvent;
-import net.shadow.module.Category;
-import net.shadow.module.Module;
 
-public class Coordinates extends Module {
+public class Coordinates extends HudModule {
+    private String text(Minecraft mc) {
+        return "XYZ " + Math.round(mc.player.posX * 10) / 10.0 + " " + Math.round(mc.player.posY * 10) / 10.0
+                + " " + Math.round(mc.player.posZ * 10) / 10.0;
+    }
+
     public Coordinates() {
-        super("Coordinates", "XYZ coordinates", Category.HUD);
+        super("Coordinates", "XYZ coordinates", 2, 33);
         setEnabled(true);
     }
 
-    @Override
-    protected void registerListeners() {
-        ClientCore.getInstance().getEventBus().register(Render2DEvent.class, e -> {
-            if (ClientCore.getInstance().isPanic()) return;
-            Minecraft mc = Minecraft.getMinecraft();
-            if (mc.player == null || mc.fontRendererObj == null) return;
-            String s = String.format("XYZ %.1f %.1f %.1f", mc.player.posX, mc.player.posY, mc.player.posZ);
-            mc.fontRendererObj.drawStringWithShadow(s, 2, 12, 0xFFFFFF);
-        }, this);
+    @Override public int width(Minecraft mc) { return mc.fontRendererObj.getStringWidth(text(mc)); }
+    @Override public int height(Minecraft mc) { return 9; }
+
+    @Override public void draw(Minecraft mc, int x, int y) {
+        mc.fontRendererObj.drawStringWithShadow(text(mc), x, y, 0xFFFFFF);
     }
 }

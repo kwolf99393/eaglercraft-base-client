@@ -17,7 +17,17 @@ public class ClickGuiScreen extends GuiScreen {
     private Module expandedModule;
 
     public ClickGuiScreen() {
-        java.util.Arrays.fill(expanded, true);
+        java.util.Arrays.fill(expanded, false);
+    }
+
+    @Override
+    public void initGui() {
+        buttonList.add(new net.minecraft.client.gui.GuiButton(1, width / 2 - 50, height - 24, 100, 20, "Edit HUD"));
+    }
+
+    @Override
+    protected void actionPerformed(net.minecraft.client.gui.GuiButton button) {
+        if (button.id == 1) mc.displayGuiScreen(new HudEditorScreen());
     }
 
     private int panelWidth() {
@@ -75,7 +85,7 @@ public class ClickGuiScreen extends GuiScreen {
             int px = panelX(cat);
             int panelWidth = panelWidth();
             if (mouseX >= px && mouseX <= px + panelWidth && mouseY >= y0 && mouseY <= y0 + 14) {
-                if (mouseButton == 1) expanded[cat.ordinal()] = !expanded[cat.ordinal()];
+                boolean open = !expanded[cat.ordinal()]; java.util.Arrays.fill(expanded, false); expanded[cat.ordinal()] = open;
                 return;
             }
             if (!expanded[cat.ordinal()]) continue;

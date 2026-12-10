@@ -1,24 +1,21 @@
 package net.shadow.module.impl.hud;
 
 import net.minecraft.client.Minecraft;
-import net.shadow.core.ClientCore;
-import net.shadow.event.events.Render2DEvent;
-import net.shadow.module.Category;
-import net.shadow.module.Module;
 
-public class FPS extends Module {
+public class FPS extends HudModule {
+    private String text(Minecraft mc) {
+        return "FPS: " + Minecraft.getDebugFPS();
+    }
+
     public FPS() {
-        super("FPS", "FPS counter", Category.HUD);
+        super("FPS", "FPS counter", 2, 44);
         setEnabled(true);
     }
 
-    @Override
-    protected void registerListeners() {
-        ClientCore.getInstance().getEventBus().register(Render2DEvent.class, e -> {
-            if (ClientCore.getInstance().isPanic()) return;
-            Minecraft mc = Minecraft.getMinecraft();
-            if (mc.fontRendererObj == null) return;
-            mc.fontRendererObj.drawStringWithShadow("FPS: " + Minecraft.getDebugFPS(), 2, 22, 0xFFFFFF);
-        }, this);
+    @Override public int width(Minecraft mc) { return mc.fontRendererObj.getStringWidth(text(mc)); }
+    @Override public int height(Minecraft mc) { return 9; }
+
+    @Override public void draw(Minecraft mc, int x, int y) {
+        mc.fontRendererObj.drawStringWithShadow(text(mc), x, y, 0xFFFFFF);
     }
 }

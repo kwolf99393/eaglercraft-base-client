@@ -1,10 +1,7 @@
 package net.shadow.module.impl.hud;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.ScaledResolution;
 import net.shadow.core.ClientCore;
-import net.shadow.event.events.Render2DEvent;
-import net.shadow.module.Category;
 import net.shadow.module.Module;
 import net.shadow.module.settings.BooleanSetting;
 import net.shadow.module.settings.ColorSetting;
@@ -12,42 +9,45 @@ import net.shadow.module.settings.ColorSetting;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ArrayListHUD extends Module {
+public class ArrayListHUD extends HudModule {
     private final ColorSetting color = new ColorSetting("Color", 0xFF55FFFF);
     private final BooleanSetting rainbow = new BooleanSetting("Rainbow", false);
 
     public ArrayListHUD() {
-        super("ArrayList", "Enabled modules list", Category.HUD);
+        super("ArrayList", "Enabled modules list", -1, 2);
         addSetting(color);
         addSetting(rainbow);
         setEnabled(true);
     }
 
-    @Override
-    protected void registerListeners() {
-        ClientCore.getInstance().getEventBus().register(Render2DEvent.class, this::onRender, this);
+    private List<Module> enabled() {
+        return new ArrayList<>(ClientCore.getInstance().getModuleManager().getEnabledModules());
     }
 
-    private void onRender(Render2DEvent e) {
-        if (ClientCore.getInstance().isPanic()) return;
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.fontRendererObj == null) return;
-        ScaledResolution sr = new ScaledResolution(mc);
-        List<Module> mods = new ArrayList<>(ClientCore.getInstance().getModuleManager().getEnabledModules());
+    @Override public int width(Minecraft mc) {
+        int w = 40;
+        for (Module m : enabled()) w = Math.max(w, mc.fontRendererObj.getStringWidth(m.getName()));
+        return w;
+    }
+
+    @Override public int height(Minecraft mc) { return enabled().size() * 10; }
+
+    @Override public void draw(Minecraft mc, int x, int y) {
+        List<Module> mods = enabled();
         mods.sort((a, b) -> Integer.compare(
                 mc.fontRendererObj.getStringWidth(b.getName()),
                 mc.fontRendererObj.getStringWidth(a.getName())));
-        int y = 2;
+        int width = width(mc);
         long time = System.currentTimeMillis();
         for (Module m : mods) {
             int c = color.getValue();
             if (rainbow.isEnabled()) {
                 float hue = ((time / 20) % 360 + y * 3) / 360f;
-                c = net.shadow.util.ColorUtil.hsbToRgb(hue, 0.7f, 1.0f) | 0xFF000000;
+                c = net.shadow.util.ColorUtil.hsbToRgb(hue, 0.7f, 1.0f);
             }
             int w = mc.fontRendererObj.getStringWidth(m.getName());
-            mc.fontRendererObj.drawStringWithShadow(m.getName(), sr.getScaledWidth() - w - 2, y, c);
-            y += mc.fontRendererObj.FONT_HEIGHT + 1;
+            mc.fontRendererObj.drawStringWithShadow(m.getName(), x + width - w, y, c);
+            y += 10;
         }
     }
 }
