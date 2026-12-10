@@ -43,7 +43,7 @@ public class ArrayListHUD extends Module {
             int c = color.getValue();
             if (rainbow.isEnabled()) {
                 float hue = ((time / 20) % 360 + y * 3) / 360f;
-                c = java.awt.Color.HSBtoRGB(hue, 0.7f, 1.0f) | 0xFF000000;
+                c = net.shadow.util.ColorUtil.hsbToRgb(hue, 0.7f, 1.0f) | 0xFF000000;
             }
             int w = mc.fontRendererObj.getStringWidth(m.getName());
             mc.fontRendererObj.drawStringWithShadow(m.getName(), sr.getScaledWidth() - w - 2, y, c);
