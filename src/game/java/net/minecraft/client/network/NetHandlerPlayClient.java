@@ -775,6 +775,13 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient {
 			f += entityplayer.rotationYaw;
 		}
 
+		net.shadow.module.Module noRotate = net.shadow.core.ClientCore.getInstance()
+				.getModuleManager().getModule("NoRotate");
+		if (noRotate != null && noRotate.isEnabled() && entityplayer != null) {
+			f = entityplayer.rotationYaw;
+			f1 = entityplayer.rotationPitch;
+		}
+
 		entityplayer.setPositionAndRotation(d0, d1, d2, f, f1);
 		this.netManager.sendPacket(new CPacketConfirmTeleport(packetIn.getTeleportId()));
 		this.netManager.sendPacket(
@@ -875,7 +882,9 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient {
 	}
 
 	public void sendPacket(Packet<?> packetIn) {
-		this.netManager.sendPacket(packetIn);
+		net.shadow.event.events.PacketSendEvent event = net.shadow.core.ClientCore.getInstance()
+				.getEventBus().post(new net.shadow.event.events.PacketSendEvent().set(packetIn));
+		if (!event.isCancelled()) this.netManager.sendPacket(event.getPacket());
 	}
 
 	public void handleCollectItem(SPacketCollectItem packetIn) {
@@ -912,7 +921,16 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient {
 	 * Prints a chatmessage in the chat GUI
 	 */
 	public void handleChat(SPacketChat packetIn) {
-		this.gameController.ingameGUI.func_191742_a(packetIn.func_192590_c(), packetIn.getChatComponent());
+		net.shadow.event.events.ChatReceiveEvent event = net.shadow.core.ClientCore.getInstance()
+				.getEventBus().post(new net.shadow.event.events.ChatReceiveEvent()
+						.set(packetIn.getChatComponent().getFormattedText()));
+		if (event.isCancelled()) return;
+		if (event.getMessage().equals(packetIn.getChatComponent().getFormattedText())) {
+			this.gameController.ingameGUI.func_191742_a(packetIn.func_192590_c(), packetIn.getChatComponent());
+		} else {
+			this.gameController.ingameGUI.func_191742_a(packetIn.func_192590_c(),
+					new net.minecraft.util.text.TextComponentString(event.getMessage()));
+		}
 	}
 
 	/**

@@ -2132,6 +2132,13 @@ public abstract class Entity implements ICommandSender {
 	}
 
 	public float getCollisionBorderSize() {
+		net.shadow.module.Module hitboxes = net.shadow.core.ClientCore.getInstance()
+				.getModuleManager().getModule("Hitboxes");
+		if (this instanceof net.minecraft.entity.player.EntityPlayer
+				&& !(this instanceof net.minecraft.client.entity.EntityPlayerSP)
+				&& hitboxes instanceof net.shadow.module.impl.combat.Hitboxes && hitboxes.isEnabled()) {
+			return ((net.shadow.module.impl.combat.Hitboxes) hitboxes).getExpansion();
+		}
 		return 0.0F;
 	}
 

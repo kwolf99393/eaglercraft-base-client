@@ -326,7 +326,17 @@ public class PlayerControllerMP {
 	 * player reach distance = 4F
 	 */
 	public float getBlockReachDistance() {
-		return this.currentGameType.isCreative() ? 5.0F : 4.5F;
+		float reach = this.currentGameType.isCreative() ? 5.0F : 4.5F;
+		net.shadow.module.Module reachModule = net.shadow.core.ClientCore.getInstance()
+				.getModuleManager().getModule("Reach");
+		if (reachModule instanceof net.shadow.module.impl.combat.Reach && reachModule.isEnabled()) {
+			reach += ((net.shadow.module.impl.combat.Reach) reachModule).getExtraRange();
+		}
+		return reach;
+	}
+
+	public void setBlockHitDelay(int ticks) {
+		this.blockHitDelay = Math.max(0, ticks);
 	}
 
 	public void updateController() {
@@ -475,6 +485,9 @@ public class PlayerControllerMP {
 	 * Attacks an entity
 	 */
 	public void attackEntity(EntityPlayer playerIn, Entity targetEntity) {
+		net.shadow.event.events.AttackEvent event = net.shadow.core.ClientCore.getInstance()
+				.getEventBus().post(new net.shadow.event.events.AttackEvent().set(targetEntity));
+		if (event.isCancelled()) return;
 		this.syncCurrentPlayItem();
 		this.connection.sendPacket(new CPacketUseEntity(targetEntity));
 

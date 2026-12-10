@@ -1666,6 +1666,10 @@ public class Minecraft implements IThreadListener {
     private void runTickMouse() throws IOException {
         while (Mouse.next()) {
             int i = Mouse.getEventButton();
+            net.shadow.event.events.MouseEvent mouseEvent = net.shadow.core.ClientCore.getInstance()
+                    .getEventBus().post(new net.shadow.event.events.MouseEvent()
+                            .set(i, Mouse.getEventButtonState()));
+            if (mouseEvent.isCancelled()) continue;
             KeyBinding.setKeyBindState(i - 100, Mouse.getEventButtonState());
 
             if (Mouse.getEventButtonState()) {
@@ -2093,6 +2097,14 @@ public class Minecraft implements IThreadListener {
      */
     public static Minecraft getMinecraft() {
         return theMinecraft;
+    }
+
+    public void setClientTimerSpeed(float speed) {
+        this.timer.setTickLength(50.0F / Math.max(0.1F, speed));
+    }
+
+    public void setRightClickDelay(int delay) {
+        this.rightClickDelayTimer = Math.max(0, delay);
     }
 
     public ListenableFuture<Object> scheduleResourcesRefresh() {

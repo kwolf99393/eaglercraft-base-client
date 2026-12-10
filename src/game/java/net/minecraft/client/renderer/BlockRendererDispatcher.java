@@ -46,6 +46,10 @@ public class BlockRendererDispatcher implements IResourceManagerReloadListener {
 
 	public boolean renderBlock(IBlockState state, BlockPos pos, IBlockAccess blockAccess,
 			WorldRenderer worldRendererIn) {
+		if (net.shadow.module.impl.render.Xray.isFilteringEnabled()
+				&& !net.shadow.module.impl.render.Xray.isOre(state.getBlock())) {
+			return false;
+		}
 		try {
 			boolean res;
 			EnumBlockRenderType enumblockrendertype = state.getRenderType();

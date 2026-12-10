@@ -338,6 +338,12 @@ public class EntityPlayerSP extends AbstractClientPlayer {
 	 * Sends a chat message from the player.
 	 */
 	public void sendChatMessage(String message) {
+		net.shadow.event.events.ChatSendEvent event = net.shadow.core.ClientCore.getInstance()
+				.getEventBus().post(new net.shadow.event.events.ChatSendEvent().set(message));
+		if (event.isCancelled()) {
+			return;
+		}
+		message = event.getMessage();
         // Shadow: command intercept
         if (message != null && message.startsWith(".")) {
             if (net.shadow.core.ClientCore.getInstance().getCommandManager().handle(message)) return;

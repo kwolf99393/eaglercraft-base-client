@@ -187,6 +187,17 @@ public class GuiMainMenu extends GuiScreen {
 		this.buttonList.add(new GuiButton(0, this.width / 2 - 100, j + 72 + 12, 98, 20, I18n.format("menu.options")));
 		this.buttonList.add(new GuiButton(4, this.width / 2 + 2, j + 72 + 12, 98, 20, I18n.format("Edit Profile")));
 		this.buttonList.add(new GuiButtonLanguage(5, this.width / 2 - 124, j + 72 + 12));
+		// ===== menu layout =====
+		this.buttonList.add(new GuiButton(20, 10, this.height - 30, 110, 20, "Mods"));
+		for (GuiButton b : this.buttonList) {
+			if (b.id == 1 || b.id == 11) { b.xPosition = 10; b.yPosition = this.height - 52; b.width = 110; }
+			if (b.id == 2 || b.id == 12) { b.xPosition = 124; b.yPosition = this.height - 52; b.width = 110; }
+			if (b.id == 0) { b.xPosition = 124; b.yPosition = this.height - 30; b.width = 110; }
+			if (b.id == 5) { b.xPosition = 238; b.yPosition = this.height - 52; }
+			if (b.id == 14) { b.xPosition = 238; b.yPosition = this.height - 30; b.width = 60; }
+			if (b.id == 4) { b.xPosition = this.width - 135; b.yPosition = 12; b.width = 110; b.displayString = "Profile"; }
+		}
+		// ===== end menu layout =====
 	}
 
 	/**
@@ -221,6 +232,10 @@ public class GuiMainMenu extends GuiScreen {
 	 * buttons)
 	 */
 	protected void actionPerformed(GuiButton button) throws IOException {
+		if (button.id == 20) {
+			this.mc.displayGuiScreen(new net.shadow.gui.ShadowModsScreen(this));
+		}
+
 		if (button.id == 0) {
 			this.mc.displayGuiScreen(new GuiOptions(this, this.mc.gameSettings));
 		}
@@ -450,55 +465,52 @@ public class GuiMainMenu extends GuiScreen {
 	 * Draws the screen and all the components in it.
 	 */
 	public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-		this.panoramaTimer += partialTicks;
-		GlStateManager.disableAlpha();
-		this.renderSkybox(mouseX, mouseY, partialTicks);
-		GlStateManager.enableAlpha();
-		int i = 274;
-		int j = this.width / 2 - 137;
-		int k = 30;
-		this.drawGradientRect(0, 0, this.width, this.height, -2130706433, 16777215);
-		this.drawGradientRect(0, 0, this.width, this.height, 0, Integer.MIN_VALUE);
-		// ===== Custom cool title =====
-		GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-
-		int bannerW = 300;
-		int bannerX = this.width / 2 - bannerW / 2;
-		int bannerY = 16;
-		this.drawGradientRect(bannerX, bannerY, bannerX + bannerW, bannerY + 72, 0xE00A0A0A, 0xC0141414);
-		drawRect(bannerX, bannerY, bannerX + bannerW, bannerY + 2, 0xFFFFAA00);
-		drawRect(bannerX, bannerY + 70, bannerX + bannerW, bannerY + 72, 0xFFFFAA00);
-		drawRect(bannerX, bannerY, bannerX + 2, bannerY + 72, 0xFFFFAA00);
-		drawRect(bannerX + bannerW - 2, bannerY, bannerX + bannerW, bannerY + 72, 0xFFFFAA00);
-
-		String title = "EAGLERCRAFT";
-		int tw = this.fontRendererObj.getStringWidth(title);
-		this.fontRendererObj.drawString(title, this.width / 2 - tw / 2 + 1, bannerY + 18, 0xFF000000);
-		this.fontRendererObj.drawString(title, this.width / 2 - tw / 2, bannerY + 17, 0xFFFFAA00);
-
-		String sub = "CUSTOM 1.12 CLIENT";
-		int sw = this.fontRendererObj.getStringWidth(sub);
-		this.fontRendererObj.drawString(sub, this.width / 2 - sw / 2, bannerY + 34, 0xFFBBBBBB);
-
-		GlStateManager.pushMatrix();
-		GlStateManager.translate((float) (this.width / 2), (float) (bannerY + 54), 0.0F);
-		float pulse = 1.0F + 0.05F * MathHelper.sin((float) (Minecraft.getSystemTime() % 2000L) / 2000.0F * ((float) Math.PI * 2F));
-		GlStateManager.scale(pulse, pulse, 1.0F);
-		this.drawCenteredString(this.fontRendererObj, this.splashText, 0, 0, 0xFFFFCC44);
-		GlStateManager.popMatrix();
-		// ===== end custom title =====
-
-		String s = "Minecraft 1.12.2";
-
-		if (this.mc.isDemo()) {
-			s = s + " Demo";
+		// night sky
+		this.drawGradientRect(0, 0, this.width, this.height, 0xFF01020A, 0xFF123A7A);
+		long time = Minecraft.getSystemTime();
+		for (int i = 0; i < 90; i++) {
+			int sx = (i * 137 + 41) % Math.max(1, this.width);
+			int sy = (i * 71 + 13) % Math.max(1, this.height * 2 / 3);
+			boolean bright = (time / 600 + i) % 7 == 0;
+			drawRect(sx, sy, sx + 1, sy + 1, bright ? 0xFFFFFFFF : 0x777FAAFF);
+		}
+		// square moon
+		int moonX = this.width * 3 / 5;
+		drawRect(moonX - 4, 26, moonX + 32, 62, 0x223377FF);
+		drawRect(moonX, 30, moonX + 28, 58, 0xFFCFE0FF);
+		drawRect(moonX + 6, 36, moonX + 12, 42, 0xFF9FB8E8);
+		drawRect(moonX + 17, 47, moonX + 23, 53, 0xFF9FB8E8);
+		// two layers of blocky hills
+		for (int x = 0; x < this.width; x += 8) {
+			int far = (int) (MathHelper.sin(x * 0.021F) * 22 + MathHelper.sin(x * 0.057F) * 9) / 4 * 4;
+			int near = (int) (MathHelper.sin(x * 0.033F + 2.0F) * 16 + MathHelper.sin(x * 0.011F) * 12) / 4 * 4;
+			drawRect(x, this.height * 3 / 5 - far, x + 8, this.height, 0xFF0A1C40);
+			drawRect(x, this.height * 3 / 4 - near, x + 8, this.height, 0xFF040A18);
 		}
 
-		this.drawString(this.fontRendererObj, s, 2, this.height - 20, -1);
-		this.drawString(this.fontRendererObj, "Eaglercraft 1.12.2 (" + EaglercraftVersion.projectOriginVersion + ")", 2,
-				this.height - 10, -1);
-		this.drawString(this.fontRendererObj, "Resources copyright Mojang AB", this.field_193979_N, this.height - 10,
-				-1);
+		// title
+		GlStateManager.pushMatrix();
+		GlStateManager.translate(10.0F, (float) (this.height - 106), 0.0F);
+		GlStateManager.scale(2.5F, 2.5F, 1.0F);
+		this.fontRendererObj.drawStringWithShadow("Shadow", 0, 0, 0xFF2277FF);
+		this.fontRendererObj.drawStringWithShadow("Client", 0, 10, 0xFF55AAFF);
+		GlStateManager.popMatrix();
+
+		// character on a stand
+		int cx = this.width - 80;
+		int feet = this.height - 30;
+		drawRect(cx - 34, feet - 7, cx + 34, feet - 3, 0xFF2277FF);
+		drawRect(cx - 40, feet - 3, cx + 40, feet + 3, 0xFF000000);
+		this.drawCenteredString(this.fontRendererObj, net.lax1dude.eaglercraft.profile.EaglerProfile.getName(), cx, 38, 0xFFFFFFFF);
+		net.lax1dude.eaglercraft.profile.SkinPreviewRenderer.renderPreview(cx, feet, mouseX, mouseY, false,
+				net.lax1dude.eaglercraft.profile.EaglerProfile.getActiveSkinModel(),
+				net.lax1dude.eaglercraft.profile.EaglerProfile.getActiveSkinResourceLocation(),
+				net.lax1dude.eaglercraft.profile.EaglerProfile.getActiveCapeResourceLocation());
+		GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+
+		this.drawString(this.fontRendererObj, "Minecraft 1.12.2", 2, 2, -1);
+		this.drawString(this.fontRendererObj, "Eaglercraft 1.12.2 (" + EaglercraftVersion.projectOriginVersion + ")", 2, 12, -1);
+		this.drawString(this.fontRendererObj, "Resources copyright Mojang AB", this.field_193979_N, this.height - 10, -1);
 
 		super.drawScreen(mouseX, mouseY, partialTicks);
 	}

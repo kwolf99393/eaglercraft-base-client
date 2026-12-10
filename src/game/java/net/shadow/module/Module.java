@@ -43,6 +43,11 @@ public abstract class Module {
         this.enabled = enabled;
         if (enabled) { onEnable(); registerListeners(); }
         else { unregisterListeners(); onDisable(); }
+        Module registered = ClientCore.getInstance().getModuleManager().getModule(name);
+        if (registered == this) {
+            ClientCore.getInstance().getNotificationManager().notify(
+                    name + (enabled ? " enabled" : " disabled"), 2000);
+        }
     }
 
     public void toggle() { setEnabled(!enabled); }

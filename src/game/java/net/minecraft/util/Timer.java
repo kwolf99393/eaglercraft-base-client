@@ -22,6 +22,10 @@ public class Timer {
 		this.lastSyncSysClock = Minecraft.getSystemTime();
 	}
 
+	public void setTickLength(float milliseconds) {
+		this.field_194149_e = Math.max(1.0F, milliseconds);
+	}
+
 	/**
 	 * Updates all fields of the Timer using the current time
 	 */

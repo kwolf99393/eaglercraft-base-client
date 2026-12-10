@@ -331,7 +331,13 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 					}
 				}
 
-				if (this.pointedEntity != null && flag && vec3d.distanceTo(vec3d3) > 3.0D) {
+				double entityReach = 3.0D;
+				net.shadow.module.Module reachModule = net.shadow.core.ClientCore.getInstance()
+						.getModuleManager().getModule("Reach");
+				if (reachModule instanceof net.shadow.module.impl.combat.Reach && reachModule.isEnabled()) {
+					entityReach = ((net.shadow.module.impl.combat.Reach) reachModule).getEntityReach();
+				}
+				if (this.pointedEntity != null && flag && vec3d.distanceTo(vec3d3) > entityReach) {
 					this.pointedEntity = null;
 					this.mc.objectMouseOver = new RayTraceResult(RayTraceResult.Type.MISS, vec3d3, (EnumFacing) null,
 							new BlockPos(vec3d3));
@@ -387,6 +393,11 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 				f = this.mc.gameSettings.fovSetting;
 				f = f * (this.fovModifierHandPrev + (this.fovModifierHand - this.fovModifierHandPrev) * partialTicks);
 			}
+			net.shadow.module.Module zoom = net.shadow.core.ClientCore.getInstance()
+					.getModuleManager().getModule("Zoom");
+			if (zoom instanceof net.shadow.module.impl.render.Zoom && zoom.isEnabled()) {
+				f /= ((net.shadow.module.impl.render.Zoom) zoom).getFactor();
+			}
 
 			if (entity instanceof EntityLivingBase && ((EntityLivingBase) entity).getHealth() <= 0.0F) {
 				float f1 = (float) ((EntityLivingBase) entity).deathTime + partialTicks;
@@ -405,6 +416,9 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 	}
 
 	private void hurtCameraEffect(float partialTicks) {
+		net.shadow.module.Module noHurtCam = net.shadow.core.ClientCore.getInstance()
+				.getModuleManager().getModule("NoHurtCam");
+		if (noHurtCam != null && noHurtCam.isEnabled()) return;
 		if (this.mc.getRenderViewEntity() instanceof EntityLivingBase) {
 			EntityLivingBase entitylivingbase = (EntityLivingBase) this.mc.getRenderViewEntity();
 			float f = (float) entitylivingbase.hurtTime - partialTicks;
