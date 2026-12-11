@@ -11,9 +11,7 @@ import net.shadow.module.impl.render.*;
 import net.shadow.module.impl.world.*;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 
 public final class ModuleManager {
     private final List<Module> modules = new ArrayList<>();
@@ -26,6 +24,7 @@ public final class ModuleManager {
         register(new Velocity());
         register(new Reach());
         register(new TriggerBot());
+        register(new Chase());
         register(new AutoArmor());
         register(new AutoTotem());
         register(new AutoPotion());
