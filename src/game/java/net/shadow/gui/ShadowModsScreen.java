@@ -22,10 +22,10 @@ public class ShadowModsScreen extends GuiScreen {
         buttonList.clear();
         mods.clear();
         for (Module m : ClientCore.getInstance().getModuleManager().getModules()) {
-            if (!(m instanceof HudModule)) continue;
+            if (!(m instanceof HudModule) && !m.getName().matches("NoWeather|NoHurtCam|ChatFilter")) continue;
             int i = mods.size();
             mods.add(m);
-            buttonList.add(new GuiButton(i, width / 2 - 154 + (i % 2) * 158, 40 + (i / 2) * 24, 150, 20, label(m)));
+            buttonList.add(new GuiButton(i, width / 2 - 154 + (i % 2) * 158, 34 + (i / 2) * 22, 150, 20, label(m)));
         }
         buttonList.add(new GuiButton(100, width / 2 - 75, height - 28, 150, 20, "Done"));
     }

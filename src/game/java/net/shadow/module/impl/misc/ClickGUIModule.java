@@ -10,6 +10,6 @@ public class ClickGUIModule extends Module {
         super("ClickGUI", "Opens the Click GUI", Category.MISC, 54);
     }
     @Override protected void onEnable() {
-        Minecraft.getMinecraft().displayGuiScreen(new ClickGuiScreen());
+        Minecraft.getMinecraft().displayGuiScreen(new net.shadow.gui.ShadowChooserScreen());
     }
 }

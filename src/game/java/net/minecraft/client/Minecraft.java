@@ -598,7 +598,7 @@ public class Minecraft implements IThreadListener {
 
     private void createDisplay() {
         Display.create();
-        Display.setTitle("Eaglercraft 1.12.2");
+        Display.setTitle("Shadow Client");
     }
 
     public String getVersion() {

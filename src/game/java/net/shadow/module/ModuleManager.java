@@ -90,6 +90,10 @@ public final class ModuleManager {
         register(new ClickGUIModule());
 
         register(new ArrayListHUD());
+        register(new net.shadow.module.impl.hud.Stopwatch());
+        register(new net.shadow.module.impl.hud.SessionTimer());
+        register(new net.shadow.module.impl.misc.AutoGG());
+        register(new net.shadow.module.impl.render.Waypoints());
         register(new Watermark());
         register(new Coordinates());
         register(new FPS());
