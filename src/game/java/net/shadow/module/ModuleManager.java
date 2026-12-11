@@ -75,6 +75,7 @@ public final class ModuleManager {
         register(new Breadcrumbs());
 
         register(new Nuker());
+        register(new OreMiner());
         register(new AutoMine());
         register(new FastLadder());
 
